@@ -21,6 +21,12 @@ node_token = "your-node-registration-token"
 # The TalePanel API connects to this port from the control-plane network.
 listen_port = 8444
 
+# SFTP access to server files. Users sign in as
+# <panel username>.<first 8 characters of the server ID> with an SSH key or
+# their SFTP password (Settings -> Security); the panel checks every login.
+# 0 turns SFTP off.
+sftp_port = 2022
+
 # Root directory where per-server data directories are created.
 # Server files land at: {data_root}/servers/{server_id}/
 data_root = "/srv/taledaemon"

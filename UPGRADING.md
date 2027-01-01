@@ -147,6 +147,16 @@ Run the installer's **Upgrade** mode on the panel. The API applies migration 052
 
 ---
 
+## v0.19.0 → next release (SFTP)
+
+Run the installer's **Upgrade** mode on the panel first, **then on every node**. The API applies migration 053 (`user_ssh_keys`, SFTP password columns) on start.
+
+- Nodes now run an **SFTP server on port 2022**. The daemon's `docker-compose.yml` publishes it; open TCP 2022 in the node's firewall for the people who should upload files (or only for your own address). To keep SFTP off, set `TALEDAEMON_SFTP_PORT=0` in the daemon's `.env` and remove the SFTP line under `ports:` in its `docker-compose.yml`. Another port: set `TALEDAEMON_SFTP_PORT`, the compose file follows it.
+- Nobody can sign in until they add an SSH key or create an SFTP password under Settings → Security; the account password does not work for SFTP. Each server's Files tab shows the address, username and host key fingerprint.
+- SFTP uses the `server.files` permission, the same as the file manager: whoever may use the Files tab may use SFTP.
+
+---
+
 ## v0.19.0 → v1.0.0 (planned)
 
 _Not released yet. Notes will appear here._

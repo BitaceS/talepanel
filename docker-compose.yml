@@ -187,8 +187,10 @@ services:
       TALEDAEMON_DATA_ROOT: /srv/taledaemon
       TALEDAEMON_LOG_LEVEL: debug
       TALEDAEMON_ENV: development
+      TALEDAEMON_SFTP_PORT: "2022"
     ports:
       - "8444:8444"
+      - "2022:2022"
     networks:
       - talepanel
     volumes:

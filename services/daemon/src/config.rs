@@ -149,6 +149,11 @@ pub struct DaemonConfig {
     /// unless both are active) or `off`. See `sandbox.rs`.
     #[serde(default = "DaemonConfig::default_server_sandbox")]
     pub server_sandbox: String,
+
+    /// Port of the SFTP server (all interfaces). `0` turns SFTP off. Every
+    /// login is checked by the panel; see `sftp/mod.rs`.
+    #[serde(default = "DaemonConfig::default_sftp_port")]
+    pub sftp_port: u16,
 }
 
 impl DaemonConfig {
@@ -175,6 +180,9 @@ impl DaemonConfig {
     }
     pub fn default_server_sandbox() -> String {
         "auto".to_string()
+    }
+    pub fn default_sftp_port() -> u16 {
+        2022
     }
     /// Above the subordinate UID ranges hosts hand to users (from 100000 in
     /// steps of 65536) and below 2097151, the largest UID tar's ustar format
@@ -289,6 +297,7 @@ impl Config {
     ///   TALEDAEMON_REQUIRE_MTLS         (default true)
     ///   TALEDAEMON_SERVER_ISOLATION     (auto | uid | off, default auto)
     ///   TALEDAEMON_SERVER_UID_BASE      (default 2000000)
+    ///   TALEDAEMON_SFTP_PORT            (default 2022, 0 = SFTP off)
     pub fn from_env() -> Result<Self> {
         let node_id = std::env::var("TALEDAEMON_NODE_ID")
             .context("TALEDAEMON_NODE_ID is required when no config file is present")?;
@@ -367,6 +376,11 @@ impl Config {
             .and_then(|v| v.parse::<u32>().ok())
             .unwrap_or(DaemonConfig::default_server_uid_base());
 
+        let sftp_port = std::env::var("TALEDAEMON_SFTP_PORT")
+            .ok()
+            .and_then(|v| v.trim().parse::<u16>().ok())
+            .unwrap_or(DaemonConfig::default_sftp_port());
+
         Ok(Config {
             daemon: DaemonConfig {
                 node_id,
@@ -384,6 +398,7 @@ impl Config {
                 server_isolation,
                 server_uid_base,
                 server_sandbox,
+                sftp_port,
             },
             resources: ResourcesConfig {
                 max_servers,
@@ -445,6 +460,7 @@ mod tests {
                 server_isolation: DaemonConfig::default_server_isolation(),
                 server_uid_base: DaemonConfig::default_server_uid_base(),
                 server_sandbox: DaemonConfig::default_server_sandbox(),
+                sftp_port: DaemonConfig::default_sftp_port(),
             },
             resources: ResourcesConfig::default(),
             hytale: HytaleConfig::default(),

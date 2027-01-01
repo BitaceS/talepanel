@@ -115,6 +115,11 @@ services:
       TALEDAEMON_ALLOW_DEV_STUB: "1"
       TALEDAEMON_HEARTBEAT_INTERVAL_S: "5"
       TALEDAEMON_COMMAND_POLL_INTERVAL_S: "2"
+      # SFTP on the same port inside and outside, so the Files tab shows
+      # the port that works from this machine.
+      TALEDAEMON_SFTP_PORT: "14022"
+    ports:
+      - "127.0.0.1:14022:14022"
     volumes:
       - node:/srv/taledaemon
       - state:/state:ro

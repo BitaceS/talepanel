@@ -212,6 +212,18 @@
       "archived": "{name}.zip erstellt",
       "archiveFailed": "Archivieren fehlgeschlagen"
     },
+    "sftp": {
+      "title": "SFTP",
+      "teaser": "Große Welten und viele Dateien mit FileZilla oder WinSCP hochladen",
+      "host": "Host",
+      "port": "Port",
+      "username": "Benutzername",
+      "hostKey": "Host-Key",
+      "hostKeyHint": "Beim ersten Verbinden zeigt dein Programm den Schlüssel des Servers. Verbinde dich nur, wenn er mit diesem Fingerabdruck übereinstimmt.",
+      "signIn": "Melde dich mit einem deiner SSH-Keys oder deinem SFTP-Passwort an, nicht mit deinem Kontopasswort. Beides verwaltest du unter {settings}.",
+      "settingsLink": "Einstellungen → Sicherheit",
+      "noCredentials": "Du hast noch keinen SSH-Key und kein SFTP-Passwort und kannst dich deshalb nicht anmelden. Leg zuerst eins in den Einstellungen an."
+    },
     "worlds": {
       "loading": "Lade Welten…",
       "emptyTitle": "Keine Welten auf der Festplatte gefunden",

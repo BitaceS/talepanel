@@ -27,11 +27,15 @@ services:
       TALEDAEMON_ALLOW_LEGACY_BEARER: ${TALEDAEMON_ALLOW_LEGACY_BEARER:-0}
       TALEDAEMON_REQUIRE_MTLS: ${TALEDAEMON_REQUIRE_MTLS:-1}
       TALEDAEMON_PKI_DIR: ${TALEDAEMON_PKI_DIR:-}
+      # SFTP for server files; every login is checked by the panel.
+      TALEDAEMON_SFTP_PORT: ${TALEDAEMON_SFTP_PORT:-2022}
     cap_add:
       - NET_ADMIN
       - NET_RAW
     ports:
       - "8444:8444"
+      # SFTP. To turn it off, set TALEDAEMON_SFTP_PORT=0 and remove this line.
+      - "${TALEDAEMON_SFTP_PORT:-2022}:${TALEDAEMON_SFTP_PORT:-2022}"
       - "5520-5600:5520-5600/udp"
       - "5520-5600:5520-5600/tcp"
     networks:

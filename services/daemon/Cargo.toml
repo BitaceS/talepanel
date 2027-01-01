@@ -72,6 +72,11 @@ getrandom = "0.2"
 rcgen = "0.13.2"
 x509-parser = { version = "0.16.0", features = ["verify"] }
 
+# SFTP access per server: SSH server + SFTP subsystem. ring backend (the
+# same crypto reqwest/rustls already use), no aws-lc-rs.
+russh = { version = "0.66", default-features = false, features = ["ring", "cipher-aes-ctr", "cipher-aes-gcm", "kex-ecdh", "key-ecdsa", "key-rsa"] }
+russh-sftp = "4"
+
 [target.'cfg(target_os = "linux")'.dependencies]
 # Per-server system call filter (sandbox.rs); pure Rust, no libseccomp.
 seccompiler = "0.4"

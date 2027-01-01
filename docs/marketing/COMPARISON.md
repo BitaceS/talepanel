@@ -29,7 +29,7 @@ This page compares TalePanel with the other tools people use to run Hytale serve
 | Panel ↔ node authentication | Mutual TLS with panel-issued certificates + node token | Not re-checked here (Wings uses a node token over HTTPS, general knowledge, unverified) | Same as Pterodactyl (unverified) | n/a (single host) | n/a | n/a | n/a |
 | Live console | Yes; Server-Sent Events stream with polling fallback (v0.13) | Yes (WebSocket) | Yes (WebSocket) | Yes (WebSocket) | Not documented in detail | Yes (Socket.IO) | Yes |
 | File manager | Yes | Yes | Yes | Yes | Not documented | Not documented | Yes |
-| SFTP | No (planned later) | Yes | Yes | Not documented | Not documented | Not documented | Optional SSH console |
+| SFTP | Yes (SSH keys or SFTP password, checked by the panel) | Yes | Yes | Not documented | Not documented | Not documented | Optional SSH console |
 | Mods: CurseForge | Yes (needs API key) | Via egg/manual (unverified) | Via egg/manual (unverified) | Yes (API key) | Yes | Not documented | Yes (Minecraft) |
 | Mods: Modtale | No (planned) | Not documented | Not documented | Yes | Yes (+ StackMart) | Yes, with dependency resolution | No |
 | Mod upload, enable/disable per server | Yes | Files only | Files only | Not documented | Yes (upload) | Not documented | Not documented |
@@ -69,7 +69,6 @@ Notes on the table:
 Be aware of these before you choose:
 
 - **Isolation stops at the Linux user.** Every server gets its own unprivileged user and cannot read node files or other servers, but servers still share the node's network and process list. Pterodactyl and Pelican run each server in its own container. For plugins from people you don't trust, run one node per trust boundary.
-- **No SFTP, no SSO, English only.**
 - **No Modtale.** Ketbome, KyuubiSoft and nebula-codes support it.
 - **Young project with a small community.** Pterodactyl and Pelican have years of production use and large communities.
 

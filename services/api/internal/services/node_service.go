@@ -80,6 +80,9 @@ type NodeHeartbeatRequest struct {
 	// Isolation: which isolation layers the daemon applies to its game
 	// servers (TaleDaemon v0.16+). Stored in nodes.metadata.isolation.
 	Isolation *NodeIsolation `json:"isolation,omitempty"`
+	// SFTP: the node's SFTP server (TaleDaemon v0.20+). Stored in
+	// nodes.metadata.sftp; the Files tab shows it.
+	SFTP *NodeSFTP `json:"sftp,omitempty"`
 }
 
 // NodeIsolation is the isolation a node reports for its game servers.
@@ -300,6 +303,24 @@ func (s *NodeService) UpdateNodeHeartbeat(ctx context.Context, nodeID uuid.UUID,
 		v := string(b)
 		isolation = &v
 	}
+	var sftp *string
+	if req.SFTP != nil {
+		clean := NodeSFTP{Enabled: req.SFTP.Enabled}
+		if clean.Enabled && req.SFTP.Port > 0 && req.SFTP.Port < 65536 {
+			clean.Port = req.SFTP.Port
+			if fp := req.SFTP.HostKeyFingerprint; len(fp) <= 128 && strings.HasPrefix(fp, "SHA256:") {
+				clean.HostKeyFingerprint = fp
+			}
+		} else {
+			clean.Enabled = false
+		}
+		b, merr := json.Marshal(clean)
+		if merr != nil {
+			return false, fmt.Errorf("encoding sftp: %w", merr)
+		}
+		v := string(b)
+		sftp = &v
+	}
 
 	var accepted bool
 	err = s.db.QueryRow(ctx, `
@@ -310,11 +331,14 @@ func (s *NodeService) UpdateNodeHeartbeat(ctx context.Context, nodeID uuid.UUID,
 		    cert_not_after = CASE WHEN COALESCE($4 AND cert_serial = NULLIF($5, ''), false) THEN $6 ELSE cert_not_after END,
 		    served_cert_serial = CASE WHEN COALESCE($4 AND cert_serial = NULLIF($5, ''), false) THEN $5 ELSE served_cert_serial END,
 		    cert_renewal_supported = $7,
-		    metadata = CASE WHEN $8::jsonb IS NULL THEN metadata
-		                    ELSE metadata || jsonb_build_object('isolation', $8::jsonb) END
+		    metadata = COALESCE(metadata, '{}'::jsonb)
+		               || CASE WHEN $8::jsonb IS NULL THEN '{}'::jsonb
+		                       ELSE jsonb_build_object('isolation', $8::jsonb) END
+		               || CASE WHEN $9::jsonb IS NULL THEN '{}'::jsonb
+		                       ELSE jsonb_build_object('sftp', $9::jsonb) END
 		WHERE id = $3
 		RETURNING COALESCE($4 AND cert_serial = NULLIF($5, ''), false)
-	`, status, time.Now().UTC(), nodeID, req.MTLSReady, req.CertSerial, req.CertNotAfter, req.CertRenewal, isolation).Scan(&accepted)
+	`, status, time.Now().UTC(), nodeID, req.MTLSReady, req.CertSerial, req.CertNotAfter, req.CertRenewal, isolation, sftp).Scan(&accepted)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, ErrNodeNotFound
 	}
