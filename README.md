@@ -129,6 +129,13 @@ like `https://203-0-113-7.sslip.io/setup` and a one-time setup code like
 your first Hytale server. Without `--quick` the same script shows a menu;
 pick **Quick setup**.
 
+### Host a Hytale server at home
+
+Behind a home router (OPNsense, pfSense, FRITZ!Box, UniFi)? Use `--quick --lan`
+instead. It needs no domain and no open ports for the panel, and your router can
+keep port 443 for its own web interface. See the
+[home network guide](https://talepanel.com/docs/start/home-network/).
+
 ### Separate panel and game servers
 
 TalePanel is AGPL-3.0 self-hosted. Pick one server for the panel (1 CPU, 2 GB RAM is fine) and one or more servers for the daemon (the hosts that actually run Hytale).
@@ -139,7 +146,7 @@ TalePanel is AGPL-3.0 self-hosted. Pick one server for the panel (1 CPU, 2 GB RA
 sudo bash <(curl -fsSL https://raw.githubusercontent.com/BitaceS/talepanel/main/scripts/install.sh)
 ```
 
-A menu lets you pick: **Quick setup**, **Panel**, **Daemon**, **Both** (same
+A menu lets you pick: **Quick setup** (also for a home network), **Panel**, **Daemon**, **Both** (same
 host, dev/home), **Upgrade**, or **Uninstall**. For unattended installs pass `--mode panel`
 or `--mode daemon` plus the relevant flags — see `bash install.sh --help`.
 
