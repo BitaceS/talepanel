@@ -679,11 +679,12 @@ wait_for_api() {
 # serves a self-signed cert that never verifies, so skip verification.
 # Usage: wait_for_https URL TRIES
 wait_for_https() {
-  local url="$1" tries="$2" i k=""
+  local url="$1" tries="$2" i k="" body
   [ "$INSECURE_TLS" -eq 1 ] && k="-k"
   for i in $(seq 1 "$tries"); do
     # Look at the body too: with -k, a router's login page could answer here.
-    if curl -fsS $k --max-time 5 "$url/api/v1/health" 2>/dev/null | grep -q '"status"'; then
+    if body="$(curl -fsS $k --max-time 5 "$url/api/v1/health" 2>/dev/null)" &&
+       [[ "$body" == *'"status"'* ]]; then
       return 0
     fi
     [ "$i" -lt "$tries" ] && sleep 5
@@ -791,7 +792,7 @@ preflight_check() {
   # check all of them and treat conflicts as warnings.
   check_port() {
     local port="$1" label="$2"
-    if ss -ltn 2>/dev/null | awk '{print $4}' | grep -qE "[:.]${port}\$"; then
+    if ss -ltn 2>/dev/null | awk '{print $4}' | grep -E "[:.]${port}\$" >/dev/null; then
       warn "port $port in use ($label) — bind will fail"
       fails=$((fails+1))
     else
