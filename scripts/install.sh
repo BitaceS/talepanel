@@ -553,6 +553,7 @@ ${BOLD}${GREEN}Daemon installed.${NC}
 Firewall reminder:
   - $DAEMON_PORT/tcp inbound from the panel host
   - 5520-5600/udp and /tcp inbound from your players
+  - 2022/tcp inbound for SFTP (only from where your users upload files)
 
 Visit the panel Nodes page — this daemon should show 'online' within 30s.
 
@@ -806,6 +807,7 @@ preflight_check() {
     check_port 80   "panel HTTP"
     check_port 443  "panel HTTPS"
     check_port 8444 "daemon"
+    check_port 2022 "daemon SFTP"
     check_port 5520 "Hytale default"
   fi
 

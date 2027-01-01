@@ -127,6 +127,7 @@ The admin password must be at least 12 characters with one digit and one non-alp
 
 Open:
 - TCP 8444 inbound from the panel host only (control plane).
+- TCP 2022 inbound for SFTP, from where your users upload files (set `TALEDAEMON_SFTP_PORT=0` to turn SFTP off).
 - TCP/UDP 5520-5600 inbound from the internet (gameserver traffic; adjust range if you expect > 80 concurrent servers).
 
 ### 2. Enrollment token

@@ -41,6 +41,8 @@ pub struct HeartbeatMetrics {
     pub servers: Vec<ServerSample>,
     /// Which isolation layers are active (panel v0.16+ shows them).
     pub isolation: Option<crate::sandbox::Status>,
+    /// The SFTP server's port and host key (panel v0.20+ shows them).
+    pub sftp: Option<crate::sftp::Status>,
 }
 
 /// One running server's resource usage in a heartbeat.
@@ -168,6 +170,44 @@ pub struct LogLine {
     pub message: String,
 }
 
+/// A login attempt the panel decides on (`POST /nodes/:id/sftp/auth`).
+#[derive(Debug, Clone, Serialize)]
+pub struct SftpAuthRequest {
+    pub username: String,
+    /// "password" or "publickey" (a key only after its signature was verified).
+    pub method: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub password: Option<String>,
+    /// OpenSSH public key line.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub public_key: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub remote_ip: Option<String>,
+}
+
+/// The panel's answer to an accepted login.
+#[derive(Debug, Clone, Deserialize)]
+pub struct SftpGrant {
+    pub user_id: String,
+    pub server_id: String,
+    pub username: String,
+    /// What the user signed in with; sent back with every session check.
+    pub credential: String,
+}
+
+/// Periodic question for an open session (`POST /nodes/:id/sftp/session`).
+#[derive(Debug, Clone, Serialize)]
+pub struct SftpSessionCheck {
+    pub user_id: String,
+    pub server_id: String,
+    pub credential: String,
+}
+
+#[derive(Deserialize)]
+struct SftpSessionAnswer {
+    allowed: bool,
+}
+
 /// A world discovered on disk under `{data_path}/universe/worlds`.
 #[derive(Debug, Clone, Serialize)]
 pub struct ScannedWorld {
@@ -204,6 +244,8 @@ struct HeartbeatBody<'a> {
     servers: &'a [ServerSample],
     #[serde(skip_serializing_if = "Option::is_none")]
     isolation: Option<crate::sandbox::Status>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sftp: Option<&'a crate::sftp::Status>,
 }
 
 impl<'a> HeartbeatBody<'a> {
@@ -222,6 +264,7 @@ impl<'a> HeartbeatBody<'a> {
             cert_renewal: metrics.mtls.as_ref().map(|_| true),
             servers: &metrics.servers,
             isolation: metrics.isolation,
+            sftp: metrics.sftp.as_ref(),
         }
     }
 }
@@ -609,6 +652,52 @@ impl ApiClient {
         Ok(())
     }
 
+    /// Asks the panel whether an SFTP login may proceed. `None` when it
+    /// refuses (403); an error when the panel could not answer.
+    pub async fn sftp_auth(&self, req: &SftpAuthRequest) -> Result<Option<SftpGrant>> {
+        let url = format!("{}/api/v1/nodes/{}/sftp/auth", self.base_url, self.node_id);
+        let resp = self
+            .http
+            .post(&url)
+            .header("Authorization", self.auth_header())
+            .timeout(std::time::Duration::from_secs(15))
+            .json(req)
+            .send()
+            .await
+            .context("HTTP request failed for sftp_auth")?;
+        let status = resp.status();
+        if status == reqwest::StatusCode::FORBIDDEN {
+            return Ok(None);
+        }
+        if !status.is_success() {
+            bail!("sftp login check failed: {status}");
+        }
+        Ok(Some(resp.json().await.context("decoding sftp grant")?))
+    }
+
+    /// Asks the panel whether an open SFTP session may continue.
+    pub async fn sftp_session_check(&self, req: &SftpSessionCheck) -> Result<bool> {
+        let url = format!(
+            "{}/api/v1/nodes/{}/sftp/session",
+            self.base_url, self.node_id
+        );
+        let resp = self
+            .http
+            .post(&url)
+            .header("Authorization", self.auth_header())
+            .timeout(std::time::Duration::from_secs(15))
+            .json(req)
+            .send()
+            .await
+            .context("HTTP request failed for sftp_session_check")?;
+        let status = resp.status();
+        if !status.is_success() {
+            bail!("sftp session check failed: {status}");
+        }
+        let answer: SftpSessionAnswer = resp.json().await.context("decoding session check")?;
+        Ok(answer.allowed)
+    }
+
     /// Fetch a fresh Hytale game session for a server about to start. Returns
     /// `None` when the panel has no Hytale account linked (204); the server
     /// then starts unauthenticated, as before.
@@ -762,6 +851,7 @@ mod heartbeat_body_tests {
             mtls,
             servers: Vec::new(),
             isolation: None,
+            sftp: None,
         }
     }
 

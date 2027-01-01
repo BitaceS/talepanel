@@ -94,7 +94,7 @@ Everything described here ships in the current release (v0.13).
    - `ADMIN_IP_ALLOWLIST` restricts admin routes to your office/VPN addresses, and `tale-cli admin disable-2fa` handles customers who lost their authenticator.
 6. Updates: `sudo bash install.sh --mode upgrade` on the panel host and each node; database migrations run on their own.
 
-**Be honest with yourself about the limits.** Every server runs under its own unprivileged Linux user and API keys carry only the rights you give them, but there is still no container per server, no SFTP and no billing integration. If you sell slots to strangers who upload their own plugins, keep one node per trust boundary. See [SECURITY.md](../../SECURITY.md).
+**Be honest with yourself about the limits.** Every server runs under its own unprivileged Linux user and API keys carry only the rights you give them, but there is still no container per server and no billing integration. If you sell slots to strangers who upload their own plugins, keep one node per trust boundary. See [SECURITY.md](../../SECURITY.md).
 
 **Features to show:** AGPL-3.0 with no paid tier, multi-node, per-server roles, encrypted backups with customer self-service restore, mTLS, audit log.
 

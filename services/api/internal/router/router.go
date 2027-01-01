@@ -197,6 +197,10 @@ func SetupRouter(
 	discordSvc.SetPower(serverH)
 	go discordSvc.Run(ctx)
 	discordH := handlers.NewDiscordHandler(discordSvc, log)
+
+	// SFTP: credentials per user, login checks for the nodes.
+	sftpSvc := services.NewSFTPService(db, rdb, permSvc, securityPolicySvc, log)
+	sftpH := handlers.NewSFTPHandler(sftpSvc, log)
 	// Outside the v1 group on purpose: Discord authenticates every request
 	// with its signature, the body carries the interaction's reply token (so
 	// it must not go into the request audit log; the service writes its own
@@ -255,6 +259,13 @@ func SetupRouter(
 			authProtected.GET("/discord", discordH.LinkStatus)
 			authProtected.POST("/discord/code", discordH.CreateLinkCode)
 			authProtected.DELETE("/discord", discordH.Unlink)
+
+			// SFTP credentials: SSH public keys and a generated SFTP password.
+			authProtected.GET("/ssh-keys", sftpH.ListKeys)
+			authProtected.POST("/ssh-keys", sftpH.AddKey)
+			authProtected.DELETE("/ssh-keys/:key_id", sftpH.DeleteKey)
+			authProtected.POST("/sftp-password", sftpH.NewPassword)
+			authProtected.DELETE("/sftp-password", sftpH.ClearPassword)
 
 			authProtected.POST("/logout", authH.Logout)
 			authProtected.GET("/me", authH.Me)
@@ -348,6 +359,7 @@ func SetupRouter(
 		serverGroup.GET("/:id/files/download", rsp("server.files"), serverH.DownloadFile)
 		serverGroup.POST("/:id/files/extract", rsp("server.files"), serverH.ExtractArchive)
 		serverGroup.POST("/:id/files/archive", rsp("server.files"), serverH.CreateArchive)
+		serverGroup.GET("/:id/sftp", rsp("server.files"), sftpH.ConnectionInfo)
 
 		serverGroup.GET("/:id/mods", rsp("server.view"), modH.ListMods)
 		serverGroup.POST("/:id/mods/upload", rsp("mod.install"), modH.UploadMod)
@@ -643,6 +655,9 @@ func SetupRouter(
 		daemonNodeGroup.POST("/:id/commands/:cmd_id/ack", nodeH.AckCommand)
 		// DDoS detection pushed by the daemon's network monitor.
 		daemonNodeGroup.POST("/:id/ddos", nodeH.ReportDDoS)
+		// SFTP: the node asks before a login and while a session is open.
+		daemonNodeGroup.POST("/:id/sftp/auth", sftpH.DaemonAuth)
+		daemonNodeGroup.POST("/:id/sftp/session", sftpH.DaemonSessionCheck)
 	}
 
 	return r

@@ -42,7 +42,7 @@ It works as a Hytale hosting panel for communities and small hosters too: multi-
 | **Servers** | Create from templates, start / stop / restart / kill, live console (SSE), RAM + CPU limits, auto restart after crashes |
 | **Automation** | Scheduled restarts (with in-game warning), Hytale updates in a maintenance window (backup first), console commands and broadcasts; scheduled backups; API keys with limited rights for scripts and bots ([example](examples/api/)) |
 | **Hytale-native** | Launch flags, auth modes, exit codes, Release / Pre-release builds, Hytale account link (OAuth device flow) |
-| **Content** | Worlds, file manager, mod upload + CurseForge and Modtale browsers, players (kick, ban, whitelist, op) |
+| **Content** | Worlds, file manager, SFTP per server (SSH keys or SFTP password), mod upload + CurseForge and Modtale browsers, players (kick, ban, whitelist, op) |
 | **Backups** | Scheduled, encrypted (ChaCha20-Poly1305), off-site via rclone (S3, B2, OneDrive, Google Drive, Dropbox, SFTP, WebDAV) |
 | **Scale** | Multi-node with one-time enrollment tokens, mutual TLS between panel and nodes, network mod with `/play` handoff |
 | **Security** | 2FA with recovery codes (can be required for admins), single sign-on via OpenID Connect, new-device sign-in emails, RBAC per server, audit log, rate limiting, optional admin IP allowlist, no default accounts |
@@ -96,6 +96,7 @@ Worlds, mods, players and the Hytale account link are real objects in the UI, no
 - **Multi-node** — enroll additional daemon hosts with a one-shot token, servers get scheduled onto nodes.
 - **Worlds** — list, switch and delete the worlds the Hytale server created. TalePanel does not generate worlds itself.
 - **Files** — browse, edit, upload, download inside the server directory.
+- **SFTP** — connect with FileZilla, WinSCP or `sftp` to upload big worlds. Sign in with an SSH key or a generated SFTP password (never the account password); the panel checks every login against the server's permissions, and a session ends within a minute when access is withdrawn.
 - **Config editor** — `config.json`, permissions, whitelist and bans as a form, with a Raw JSON view; invalid JSON is never saved.
 - **Mods (upload-based)** — upload a mod file, it is installed, enabled/disabled and tracked per server. Mod files are detected by filename + SHA-256; where a metadata manifest exists (`plugin.yml`, `fabric.mod.json`) it is parsed. A Hytale-native manifest format does not exist publicly yet — when it does, TalePanel will read it.
 - **CurseForge mod browser** — search and install mods from CurseForge. Needs only an API key (Admin → Integrations); the Hytale game ID is looked up automatically. Upload-based install keeps working without a key.
@@ -386,6 +387,7 @@ See `.env.example` for the full list with descriptions.
 | PostgreSQL | 5432 | Database |
 | Redis | 6379 | Cache + queue |
 | TaleDaemon | 8444 | Node daemon local API |
+| TaleDaemon SFTP | 2022 | SFTP for server files (`TALEDAEMON_SFTP_PORT`, 0 = off) |
 
 ---
 
@@ -506,6 +508,7 @@ Coverage is growing but incomplete: Go unit and Postgres integration tests in `s
 | Single sign-on with OpenID Connect (Keycloak, Authentik, Google, Entra ID …) | Shipped (v0.18) |
 | End-to-end tests (Playwright against the demo) | Shipped (v0.18) |
 | Discord bot: status for players, start/stop/restart for linked accounts | Shipped (v0.19) |
+| SFTP per server (SSH keys or SFTP password, checked by the panel) | Done, next release |
 | Meaningful test coverage (Go + Rust + web) | Ongoing |
 
 The full roadmap with priorities (Now / Next / Later) is in [`docs/ROADMAP.md`](docs/ROADMAP.md).

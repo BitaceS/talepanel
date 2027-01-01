@@ -28,6 +28,7 @@ pub async fn run_heartbeat_loop(
     process_manager: Arc<ProcessManager>,
     config: Arc<Config>,
     pki: Option<Arc<NodePki>>,
+    sftp: Arc<crate::sftp::Status>,
     mut shutdown: broadcast::Receiver<()>,
 ) {
     let interval_duration = tokio::time::Duration::from_secs(config.resources.heartbeat_interval_s);
@@ -42,6 +43,7 @@ pub async fn run_heartbeat_loop(
         &process_manager,
         &config,
         pki.as_deref(),
+        &sftp,
         "online",
     )
     .await;
@@ -54,7 +56,7 @@ pub async fn run_heartbeat_loop(
     loop {
         tokio::select! {
             _ = interval.tick() => {
-                send_heartbeat(&api_client, &process_manager, &config, pki.as_deref(), "online").await;
+                send_heartbeat(&api_client, &process_manager, &config, pki.as_deref(), &sftp, "online").await;
             }
 
             _ = shutdown.recv() => {
@@ -73,6 +75,7 @@ async fn send_heartbeat(
     process_manager: &Arc<ProcessManager>,
     config: &Arc<Config>,
     pki: Option<&NodePki>,
+    sftp: &crate::sftp::Status,
     node_status: &str,
 ) {
     let all_metrics = process_manager.collect_all_metrics().await;
@@ -107,6 +110,7 @@ async fn send_heartbeat(
         timestamp: chrono::Utc::now(),
         mtls: pki.map(NodePki::advert),
         isolation: Some(process_manager.isolation().sandbox_status()),
+        sftp: Some(sftp.clone()),
         servers,
     };
 

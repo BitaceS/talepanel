@@ -212,6 +212,18 @@
       "archived": "{name}.zip created",
       "archiveFailed": "Archive failed"
     },
+    "sftp": {
+      "title": "SFTP",
+      "teaser": "Upload big worlds and many files with FileZilla or WinSCP",
+      "host": "Host",
+      "port": "Port",
+      "username": "Username",
+      "hostKey": "Host key",
+      "hostKeyHint": "On the first connection your client shows the server's key. Connect only if it matches this fingerprint.",
+      "signIn": "Sign in with one of your SSH keys or your SFTP password, not your account password. Manage them under {settings}.",
+      "settingsLink": "Settings → Security",
+      "noCredentials": "You have no SSH key and no SFTP password yet, so you cannot sign in. Add one in the settings first."
+    },
     "worlds": {
       "loading": "Loading worlds...",
       "emptyTitle": "No worlds found on disk",

@@ -1988,6 +1988,9 @@ const sidebarMods = computed(() => {
 
         <!-- File browser mode -->
         <template v-else>
+          <!-- SFTP connection details -->
+          <ServerSftpInfo :server-id="serverId" />
+
           <!-- Toolbar -->
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-1 text-sm overflow-x-auto">

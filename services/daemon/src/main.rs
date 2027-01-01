@@ -14,6 +14,7 @@ mod plugin_scanner;
 mod process;
 mod rclone;
 mod sandbox;
+mod sftp;
 mod sysmetrics;
 mod userfs;
 
@@ -169,6 +170,10 @@ async fn main() -> Result<()> {
         None => (None, None),
     };
 
+    // SFTP: bound before the heartbeat reports it. A failure here leaves the
+    // node running without SFTP rather than stopping it.
+    let (sftp_status, sftp_start) = start_sftp(&config).await;
+
     // ── 5. Set up the graceful-shutdown broadcast channel ───────────────────
     //
     // The channel capacity of 8 ensures all background tasks receive the
@@ -183,11 +188,23 @@ async fn main() -> Result<()> {
         let pm = Arc::clone(&process_manager);
         let cfg = Arc::clone(&config);
         let node_pki = node_pki.clone();
+        let sftp = Arc::new(sftp_status.clone());
         let rx = shutdown_tx.subscribe();
         tokio::spawn(async move {
-            heartbeat::run_heartbeat_loop(api, pm, cfg, node_pki, rx).await;
+            heartbeat::run_heartbeat_loop(api, pm, cfg, node_pki, sftp, rx).await;
         })
     };
+
+    // 6a'. SFTP server
+    let sftp_handle = sftp_start.map(|(listener, key)| {
+        let api = Arc::clone(&api_client);
+        let iso = Arc::clone(&isolation);
+        let servers_dir = std::path::PathBuf::from(format!("{}/servers", config.daemon.data_root));
+        let rx = shutdown_tx.subscribe();
+        tokio::spawn(async move {
+            sftp::serve(listener, key, api, iso, servers_dir, rx).await;
+        })
+    });
 
     // 6b. Command-poller task
     let poller_handle = {
@@ -270,6 +287,7 @@ async fn main() -> Result<()> {
         mtls: node_pki.as_ref().map(|p| p.advert()),
         servers: Vec::new(),
         isolation: Some(isolation.sandbox_status()),
+        sftp: Some(sftp_status),
     };
     if let Err(err) = api_client.heartbeat("offline", offline_metrics).await {
         warn!(%err, "Failed to send offline heartbeat (non-fatal)");
@@ -287,6 +305,9 @@ async fn main() -> Result<()> {
     // broadcast channel, so we abort them directly.
     http_handle.abort();
     net_mon_handle.abort();
+    if let Some(h) = sftp_handle {
+        h.abort();
+    }
 
     info!("TaleDaemon shut down cleanly");
     Ok(())
@@ -438,4 +459,44 @@ async fn wait_for_shutdown_signal() {
             .expect("Failed to listen for Ctrl-C");
         info!("Received Ctrl-C");
     }
+}
+
+/// Loads the SFTP host key and binds the SFTP port (`sftp_port`, 0 = off).
+/// Returns the status the heartbeat reports and, when SFTP runs, what
+/// `sftp::serve` needs.
+async fn start_sftp(
+    config: &Config,
+) -> (
+    sftp::Status,
+    Option<(tokio::net::TcpListener, russh::keys::PrivateKey)>,
+) {
+    let port = config.daemon.sftp_port;
+    if port == 0 {
+        info!("SFTP is off (sftp_port = 0)");
+        return (sftp::Status::disabled(), None);
+    }
+    let key = match sftp::load_or_create_host_key(std::path::Path::new(&config.daemon.data_root)) {
+        Ok(k) => k,
+        Err(e) => {
+            error!(error = %format!("{e:#}"), "SFTP disabled: no host key");
+            return (sftp::Status::disabled(), None);
+        }
+    };
+    let listener = match sftp::bind(port).await {
+        Ok(l) => l,
+        Err(e) => {
+            error!(error = %format!("{e:#}"), "SFTP disabled: port not available");
+            return (sftp::Status::disabled(), None);
+        }
+    };
+    let fingerprint = sftp::fingerprint(&key);
+    info!(port, %fingerprint, "SFTP server listening");
+    (
+        sftp::Status {
+            enabled: true,
+            port: Some(port),
+            host_key_fingerprint: Some(fingerprint),
+        },
+        Some((listener, key)),
+    )
 }

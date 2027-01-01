@@ -451,6 +451,9 @@ onMounted(() => {
     <!-- Discord bot: link for /server -->
     <SettingsDiscordLinkPanel @toast="(msg, kind) => flash(msg, kind)" />
 
+    <!-- SFTP: SSH keys and the SFTP password -->
+    <SettingsSftpAccessPanel id="sftp" class="scroll-mt-6" @toast="(msg, kind) => flash(msg, kind)" />
+
     <!-- Active sessions -->
     <section class="bg-tp-surface rounded-xl overflow-hidden">
       <div class="px-5 py-4 border-b border-tp-border">
