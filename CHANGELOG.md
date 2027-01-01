@@ -4,6 +4,17 @@ All notable changes to TalePanel are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+- **Installer: home network setup.** `--lan` (menu: "Quick setup for a home network") installs TalePanel on a machine behind a home router. It uses the machine's LAN IP and a self-signed certificate, so it needs no domain and no open ports, and it does not clash with a router whose own web interface uses port 443. `--domain <LAN IP>` overrides the detected address. New guide: https://talepanel.com/docs/start/home-network/.
+
+### Fixed
+- **Installer: "Install Both" stopped before it set up the local node.** Its sign-in to the new panel failed without a message, with or without a domain. It now creates the node's token the same way as the quick setup, which was not affected.
+- **Installer: running "Install Both" again stopped because the admin account already existed.** The account and its password are now kept.
+- **Installer: "Install Both" with `--no-domain` could not connect its own node.** The node setup refused the panel's self-signed certificate. The installer now turns certificate checks off for the local node when the panel signs its own certificate, and prints `--insecure-tls` in the command for further nodes.
+- **Installer: an unreachable panel address only gave a warning**, and the node setup then failed with an unclear error. The installer now stops first and explains what to check, with the home network option. "Install Both" waits for HTTPS too.
+- **Installer: running it again with another address had no full effect.** The old address stayed in `.env`, so the API refused the browser's requests, and Caddy kept its old configuration. Both are updated now; passwords and secrets are kept.
+- `install.sh --help` cut off the hostname and profile options.
+
 ## [0.19.0] — 2026-11-26
 
 ### Added

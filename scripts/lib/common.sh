@@ -131,8 +131,22 @@ set_env_var() {
   mv "$tmp" "$file"
 }
 
+# detect_lan_ip prints this machine's IPv4 address on its default route, or
+# nothing if there is none.  No packet is sent.
+detect_lan_ip() {
+  local ip=""
+  if command -v ip >/dev/null 2>&1; then
+    ip="$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n1)" || true
+  fi
+  if [ -z "$ip" ]; then
+    ip="$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^[0-9.]+$' | head -n1)" || true
+  fi
+  printf '%s' "$ip"
+}
+
 # Validators for values that end up in config files, JSON or Caddyfiles.
 is_hostname() { [[ "$1" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$ ]]; }
+is_ipv4()     { [[ "$1" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; }
 is_ipv6()     { [[ "$1" =~ ^[0-9A-Fa-f:]{2,39}$ ]] && [[ "$1" == *:* ]]; }
 is_host()     { is_hostname "$1" || is_ipv6 "$1"; }
 is_port()     { [[ "$1" =~ ^[0-9]{1,5}$ ]] && [ "$1" -ge 1 ] && [ "$1" -le 65535 ]; }

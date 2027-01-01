@@ -29,7 +29,8 @@ Notes:
 
 - Have a domain? Point it at the server and add `--domain panel.example.com`.
 - If the public IP cannot be detected, the installer stops and asks you to rerun with `--domain`.
-- If the page does not load right away, the certificate is still being issued; wait a minute and reload.
+- **At home behind a router?** Use `--quick --lan` instead: it uses the machine's LAN address and needs no open ports. See [the home network guide](https://talepanel.com/docs/start/home-network/).
+- The installer waits up to three minutes for the panel's address to work. If it does not, it stops before setting up the game server node and says what to check; run it again afterwards.
 - Running the script without `--quick` shows a menu; **Quick setup** is the first entry. Piped into bash without a terminal (`curl ... | sudo bash`), it runs the quick setup automatically.
 
 ## Hardware
@@ -71,6 +72,8 @@ The installers refuse to run on anything else. Patches for other distros are wel
 Point an A/AAAA record for your chosen domain (e.g. `panel.example.com`) at the panel host's public IP. Caddy needs this to request a Let's Encrypt certificate during install.
 
 **Don't have a domain?** Pass `--ip-only` (or leave the prompt blank) and the installer auto-generates an `sslip.io` hostname from the server's public IP — e.g. `203-0-113-42.sslip.io`. Let's Encrypt still issues a valid cert for it, so the panel works over real HTTPS. You can point a proper domain at it later by editing `deploy/panel/.env` and `deploy/panel/Caddyfile`, then `docker compose restart caddy`.
+
+**Home network?** Pass `--lan` (or pick "Home network" at the prompt) to use the machine's LAN IP with a self-signed certificate. See [Install at home](https://talepanel.com/docs/start/home-network/).
 
 ### 2. Ports
 
@@ -145,6 +148,10 @@ Repeat for each additional daemon host.
 The panel's Nodes page shows the new daemon as **online** within 30 seconds. If it stays offline, check `docker compose logs -f daemon` on the daemon host — the most common cause is a firewall blocking either direction of the control plane.
 
 ## Troubleshooting
+
+### The panel address opens my router, or the installer cannot open it
+
+The machine is behind a router and the address points to your public IP. Run the installer again with `--quick --lan`; see [Install at home](https://talepanel.com/docs/start/home-network/).
 
 ### The script fails at `curl https://get.docker.com | sh`
 

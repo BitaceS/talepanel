@@ -12,6 +12,9 @@
 # and a one-time code to create your account in the browser):
 #   sudo bash install.sh --quick [--domain panel.example.com]
 #
+# Home network (the machine sits behind your router; needs no open ports):
+#   sudo bash install.sh --quick --lan
+#
 # Usage (unattended):
 #   sudo bash install.sh --mode panel --domain panel.example.com \
 #     --admin-email you@example.com --admin-username you \
@@ -36,6 +39,10 @@
 #   --ip-only                    No domain — auto-build an sslip.io hostname
 #                                from this host's public IP.  Let's Encrypt
 #                                still issues a valid TLS cert.
+#   --lan                        Home network: use this machine's LAN IP and a
+#                                self-signed TLS cert (browser warning on
+#                                first visit).  Add --domain 192.168.1.50 if
+#                                the wrong address is detected.
 #   --no-domain                  No domain AND no sslip.io subdomain — bind
 #                                Caddy to the raw public IP and serve a
 #                                self-signed TLS cert (browser warning on
@@ -72,6 +79,9 @@ MODE=""
 DOMAIN=""
 IP_ONLY=0
 NO_DOMAIN=0
+LAN=0
+# Set by install_panel when Caddy serves its own certificate.
+SELF_SIGNED=0
 DEPLOYMENT_PROFILE=""
 INSECURE_TLS=0
 ADMIN_EMAIL=""
@@ -88,7 +98,6 @@ DAEMON_DIR="/opt/taledaemon"
 ASSUME_YES=0
 QUICK=0
 SETUP_CODE=""
-HTTPS_READY=0
 
 # ── Flag parsing ────────────────────────────────────────────────────────────
 while [ $# -gt 0 ]; do
@@ -98,6 +107,7 @@ while [ $# -gt 0 ]; do
     --domain)            DOMAIN="$2"; shift 2 ;;
     --ip-only)           IP_ONLY=1; shift ;;
     --no-domain)         NO_DOMAIN=1; shift ;;
+    --lan)               LAN=1; shift ;;
     --profile)           DEPLOYMENT_PROFILE="$2"; shift 2 ;;
     --insecure-tls)      INSECURE_TLS=1; shift ;;
     --admin-email)       ADMIN_EMAIL="$2"; shift 2 ;;
@@ -113,7 +123,7 @@ while [ $# -gt 0 ]; do
     --daemon-dir)        DAEMON_DIR="$2"; shift 2 ;;
     --check)             MODE=check; shift ;;
     --yes|-y)            ASSUME_YES=1; shift ;;
-    -h|--help)           sed -n '2,31p' "$0"; exit 0 ;;
+    -h|--help)           sed -n '2,/^# ──/p' "$0"; exit 0 ;;
     *)                   fail "unknown flag: $1" ;;
   esac
 done
@@ -126,6 +136,10 @@ detect_os
 
 if [ "$QUICK" -eq 1 ] && [ -n "$MODE" ] && [ "$MODE" != "both" ]; then
   fail "--quick installs panel and daemon together; it cannot be combined with --mode $MODE"
+fi
+
+if [ "$LAN" -eq 1 ] && { [ "$IP_ONLY" -eq 1 ] || [ "$NO_DOMAIN" -eq 1 ]; }; then
+  fail "--lan cannot be combined with --ip-only or --no-domain"
 fi
 
 # Piped into bash (curl ... | sudo bash) there is no terminal to answer the
@@ -149,22 +163,25 @@ BANNER
   echo
   echo "  [1] Quick setup (recommended): panel + game server on this machine,"
   echo "      finish in your browser"
-  echo "  [2] Install Panel (control plane — API + web + DB + Caddy)"
-  echo "  [3] Install Daemon (node agent running Hytale servers)"
-  echo "  [4] Install Both (all-in-one, dev/home setup)"
-  echo "  [5] Upgrade existing install"
-  echo "  [6] Uninstall"
-  echo "  [7] Quit"
+  echo "  [2] Quick setup for a home network: the same, for a machine behind"
+  echo "      your home router (uses its LAN address, no open ports needed)"
+  echo "  [3] Install Panel (control plane — API + web + DB + Caddy)"
+  echo "  [4] Install Daemon (node agent running Hytale servers)"
+  echo "  [5] Install Both (all-in-one, dev/home setup)"
+  echo "  [6] Upgrade existing install"
+  echo "  [7] Uninstall"
+  echo "  [8] Quit"
   echo
-  read -rp "Select an option [1-7]: " choice
+  read -rp "Select an option [1-8]: " choice
   case "$choice" in
     1) QUICK=1 ;;
-    2) MODE=panel ;;
-    3) MODE=daemon ;;
-    4) MODE=both ;;
-    5) MODE=upgrade ;;
-    6) MODE=uninstall ;;
-    7|q|Q) exit 0 ;;
+    2) QUICK=1; LAN=1 ;;
+    3) MODE=panel ;;
+    4) MODE=daemon ;;
+    5) MODE=both ;;
+    6) MODE=upgrade ;;
+    7) MODE=uninstall ;;
+    8|q|Q) exit 0 ;;
     *) fail "invalid choice: $choice" ;;
   esac
 fi
@@ -175,9 +192,9 @@ fi
 if [ "$QUICK" -eq 1 ]; then
   MODE=both
   if [ "$NO_DOMAIN" -eq 1 ]; then
-    fail "--quick needs a hostname with a real certificate; drop --no-domain (or pass --domain)"
+    fail "--quick needs a hostname with a real certificate; drop --no-domain (or pass --domain, or --lan for a home network)"
   fi
-  [ -n "$DOMAIN" ] || IP_ONLY=1
+  [ -n "$DOMAIN" ] || [ "$LAN" -eq 1 ] || IP_ONLY=1
   DEPLOYMENT_PROFILE="${DEPLOYMENT_PROFILE:-solo}"
   ASSUME_YES=1
   if [ -n "$ADMIN_EMAIL$ADMIN_USERNAME$ADMIN_PASSWORD" ]; then
@@ -195,12 +212,13 @@ install_panel() {
   install_pkgs curl openssl git ca-certificates
   require_cmds curl openssl git
 
-  # Resolve hostname.  Three modes:
+  # Resolve hostname.  Four modes:
   #   1) user-supplied domain (Let's Encrypt issues a real cert)
   #   2) auto sslip.io subdomain from public IP (LE issues a real cert)
   #   3) raw public IP, no domain at all (Caddy issues a self-signed cert)
+  #   4) LAN IP on a home network (Caddy issues a self-signed cert)
   local TLS_DIRECTIVE=""   # empty = automatic LE; "tls internal" = self-signed
-  if [ -z "$DOMAIN" ] && [ "$IP_ONLY" -eq 0 ] && [ "$NO_DOMAIN" -eq 0 ]; then
+  if [ -z "$DOMAIN" ] && [ "$IP_ONLY" -eq 0 ] && [ "$NO_DOMAIN" -eq 0 ] && [ "$LAN" -eq 0 ]; then
     cat <<EOF
 
 ${BOLD}Hostname${NC}
@@ -211,19 +229,31 @@ ${BOLD}Hostname${NC}
         (sslip.io is free wildcard DNS, Let's Encrypt issues a real cert).
     [3] No domain at all — bind Caddy to the raw public IP and use a
         self-signed cert (browser shows a warning on first visit).
+    [4] Home network — this machine is behind my router.  Use its LAN IP
+        and a self-signed cert (browser shows a warning on first visit).
 
 EOF
-    read -rp "Select [1-3]: " host_choice
+    read -rp "Select [1-4]: " host_choice
     case "$host_choice" in
       1) read -rp "Public domain (e.g. panel.example.com): " DOMAIN
          [ -z "$DOMAIN" ] && fail "domain is required for option 1" ;;
       2) IP_ONLY=1 ;;
       3) NO_DOMAIN=1 ;;
+      4) LAN=1 ;;
       *) fail "invalid choice: $host_choice" ;;
     esac
   fi
 
-  if { [ "$IP_ONLY" -eq 1 ] || [ "$NO_DOMAIN" -eq 1 ]; } && [ -z "$DOMAIN" ]; then
+  if [ "$LAN" -eq 1 ]; then
+    if [ -z "$DOMAIN" ]; then
+      DOMAIN="$(detect_lan_ip)"
+      if [ -z "$DOMAIN" ]; then
+        [ "$QUICK" -eq 1 ] && fail "could not detect this machine's LAN IP address.  Rerun with: --quick --lan --domain <LAN IP>"
+        read -rp "Could not detect the LAN IP — enter it manually: " DOMAIN
+      fi
+    fi
+    success "using LAN address: $DOMAIN  (self-signed TLS — browser warning expected)"
+  elif { [ "$IP_ONLY" -eq 1 ] || [ "$NO_DOMAIN" -eq 1 ]; } && [ -z "$DOMAIN" ]; then
     log "auto-detecting public IP..."
     local pub_ip
     pub_ip="$(curl -fsSL https://api.ipify.org 2>/dev/null || true)"
@@ -236,7 +266,6 @@ EOF
     [ -z "$pub_ip" ] && fail "no public IP available"
     if [ "$NO_DOMAIN" -eq 1 ]; then
       DOMAIN="$pub_ip"
-      TLS_DIRECTIVE="tls internal"
       success "using raw IP: $DOMAIN  (self-signed TLS — browser warning expected)"
     else
       DOMAIN="${pub_ip//./-}.sslip.io"
@@ -246,6 +275,13 @@ EOF
 
   # DOMAIN goes into .env and the Caddyfile, and may come from ipify.org.
   is_host "$DOMAIN" || fail "invalid domain or IP: $DOMAIN"
+
+  # Let's Encrypt cannot issue for a LAN address, and Caddy signs bare IPs
+  # itself, so say so explicitly instead of relying on Caddy's defaults.
+  if [ "$LAN" -eq 1 ] || is_ipv4 "$DOMAIN"; then
+    SELF_SIGNED=1
+    TLS_DIRECTIVE="tls internal"
+  fi
 
   if [ -z "$DEPLOYMENT_PROFILE" ]; then
     cat <<EOF
@@ -308,6 +344,9 @@ EOF
   local env_file="$PANEL_DIR/deploy/panel/.env"
   if [ -f "$env_file" ]; then
     warn "$env_file already exists — keeping existing secrets.  Delete it to regenerate."
+    # A rerun may change the hostname (e.g. --lan after a failed install);
+    # the API only accepts browser requests from this one.
+    set_env_var "$env_file" DOMAIN "$DOMAIN"
   else
     log "generating $env_file..."
     cp "$PANEL_DIR/deploy/panel/.env.template" "$env_file"
@@ -355,18 +394,32 @@ EOF
 
   if [ "$QUICK" -eq 0 ]; then
     log "creating admin account via tale-cli..."
-    docker compose run --rm --entrypoint /usr/local/bin/tale-cli -T api admin create \
-      --email "$ADMIN_EMAIL" \
-      --username "$ADMIN_USERNAME" \
-      --password "$ADMIN_PASSWORD" \
-      --non-interactive
+    local admin_out
+    if admin_out="$(docker compose run --rm --entrypoint /usr/local/bin/tale-cli -T api admin create \
+        --email "$ADMIN_EMAIL" \
+        --username "$ADMIN_USERNAME" \
+        --password "$ADMIN_PASSWORD" \
+        --non-interactive 2>&1)"; then
+      success "admin account created"
+    elif [[ "$admin_out" == *"a user with email $ADMIN_EMAIL already exists"* ]]; then
+      # Rerun after an install that stopped later on.
+      warn "admin account $ADMIN_EMAIL already exists — keeping it and its password"
+    else
+      printf '%s\n' "$admin_out" >&2
+      fail "could not create the admin account"
+    fi
   fi
 
   log "starting api, web, and caddy..."
-  docker compose up -d api web caddy
+  docker compose up -d api web
+  # Recreated so a rerun picks up the newly rendered Caddyfile.
+  docker compose up -d --force-recreate caddy
 
   # Quick setup prints its own summary once the game server is installed too.
   [ "$QUICK" -eq 1 ] && return 0
+
+  local insecure_flag=""
+  [ "$SELF_SIGNED" -eq 1 ] && insecure_flag=" --insecure-tls"
 
   cat <<EOF
 
@@ -379,7 +432,7 @@ ${BOLD}${GREEN}Panel installed.${NC}
 
 To add a gameserver node, run on the daemon host:
   sudo bash <(curl -fsSL $REPO_URL/raw/$BRANCH/scripts/install.sh) --mode daemon \\
-    --panel-url https://$DOMAIN --enrollment-token '<token-from-panel>'
+    --panel-url https://$DOMAIN --enrollment-token '<token-from-panel>'$insecure_flag
 
 EOF
 }
@@ -507,8 +560,8 @@ EOF
 }
 
 # install_daemon_local runs directly after install_panel for "both" mode.
-# It skips the enrollment dialog by creating the token locally via the
-# freshly-installed panel's API.
+# It skips the enrollment dialog by creating the token locally with the
+# freshly-installed panel's tale-cli.
 install_daemon_local() {
   # install_panel does not pull jq, and a fresh Debian/Ubuntu lacks it.
   install_pkgs jq
@@ -516,44 +569,27 @@ install_daemon_local() {
 
   local PANEL_URL_LOCAL="https://$DOMAIN"
   local enr_token
-  if [ "$QUICK" -eq 1 ]; then
-    # No account exists yet, so mint the token directly in the database.
-    wait_for_api || fail "the panel API did not start — check: cd $PANEL_DIR/deploy/panel && docker compose logs api"
 
-    # The daemon enrolls over the public HTTPS URL, so Caddy needs its
-    # certificate first.
-    log "waiting for the HTTPS certificate for $DOMAIN (up to 3 minutes)..."
-    if wait_for_https "$PANEL_URL_LOCAL" 36; then
-      HTTPS_READY=1
-      success "panel reachable at $PANEL_URL_LOCAL"
-    else
-      warn "https://$DOMAIN is not reachable yet — make sure ports 80 and 443 are open"
-    fi
-
-    enr_token="$(cd "$PANEL_DIR/deploy/panel" && docker compose run --rm \
-      --entrypoint /usr/local/bin/tale-cli -T api node enroll --name local --max-servers 10)" ||
-      fail "could not create an enrollment token for the local node"
-    is_hex "$enr_token" || fail "tale-cli returned an invalid enrollment token"
-  else
-    # Get an owner JWT to mint an enrollment token.
-    local token
-    # Built with jq: the password policy requires a symbol, and a " or \ would
-    # otherwise break (or rewrite) the JSON. Sent on stdin, not in argv.
-    token="$(jq -n --arg email "$ADMIN_EMAIL" --arg password "$ADMIN_PASSWORD" \
-        '{email: $email, password: $password}' |
-      (cd "$PANEL_DIR/deploy/panel" && docker compose exec -T api wget -qO- \
-        --post-file=/dev/stdin \
-        --header='Content-Type: application/json' \
-        http://localhost:8080/api/v1/auth/login 2>/dev/null) | jq -r .access_token)"
-    if [ -z "$token" ] || [ "$token" = "null" ]; then
-      fail "could not log in to newly-installed panel to mint enrollment token"
-    fi
-    enr_token="$(cd "$PANEL_DIR/deploy/panel" && docker compose exec -T api wget -qO- \
-      --post-data='{"node_name":"local","max_servers":10}' \
-      --header='Content-Type: application/json' \
-      --header="Authorization: Bearer $token" \
-      http://localhost:8080/api/v1/admin/nodes/enroll 2>/dev/null | jq -r .token)"
+  # The daemon on this host cannot verify the panel's self-signed cert.
+  if [ "$SELF_SIGNED" -eq 1 ]; then
+    INSECURE_TLS=1
   fi
+
+  wait_for_api || fail "the panel API did not start — check: cd $PANEL_DIR/deploy/panel && docker compose logs api"
+
+  # The daemon enrolls over the panel's HTTPS URL, so it must work first.
+  log "waiting for HTTPS on $DOMAIN (up to 3 minutes)..."
+  if ! wait_for_https "$PANEL_URL_LOCAL" 36; then
+    fail_https_unreachable
+  fi
+  success "panel reachable at $PANEL_URL_LOCAL"
+
+  # Mint the token directly in the database: quick setup has no account yet,
+  # and this way the admin password is not needed again either.
+  enr_token="$(cd "$PANEL_DIR/deploy/panel" && docker compose run --rm \
+    --entrypoint /usr/local/bin/tale-cli -T api node enroll --name local --max-servers 10)" ||
+    fail "could not create an enrollment token for the local node"
+  is_hex "$enr_token" || fail "tale-cli returned an invalid enrollment token"
 
   PANEL_URL="$PANEL_URL_LOCAL"
   ENROLL_TOKEN="$enr_token"
@@ -646,7 +682,8 @@ wait_for_https() {
   local url="$1" tries="$2" i k=""
   [ "$INSECURE_TLS" -eq 1 ] && k="-k"
   for i in $(seq 1 "$tries"); do
-    if curl -fsS $k --max-time 5 -o /dev/null "$url/api/v1/health" 2>/dev/null; then
+    # Look at the body too: with -k, a router's login page could answer here.
+    if curl -fsS $k --max-time 5 "$url/api/v1/health" 2>/dev/null | grep -q '"status"'; then
       return 0
     fi
     [ "$i" -lt "$tries" ] && sleep 5
@@ -654,14 +691,41 @@ wait_for_https() {
   return 1
 }
 
+# fail_https_unreachable stops the install when this machine cannot open the
+# panel's own URL: enrolling the local daemon would fail the same way.
+fail_https_unreachable() {
+  local rerun="--quick --lan"
+  [ "$QUICK" -eq 1 ] || rerun="--mode both --lan"
+  warn "this machine cannot open https://$DOMAIN"
+  if [ "$LAN" -eq 1 ]; then
+    cat <<EOF
+
+  Check that $DOMAIN is the LAN address of this machine, not of your router.
+  If it is not, rerun the installer with: $rerun --domain <LAN IP>
+  Otherwise look at the proxy's log: docker logs talepanel-caddy
+
+EOF
+  else
+    cat <<EOF
+
+  Is this machine at home, behind a router?  Then $DOMAIN probably
+  leads to the router instead of TalePanel.  Rerun the installer with:
+    $rerun
+  Guide: https://talepanel.com/docs/start/home-network/
+
+  Is this a server with its own public IP?  Open TCP ports 80 and 443, check
+  that $DOMAIN points to it, then rerun the installer.
+  The proxy's log may say more: docker logs talepanel-caddy
+
+EOF
+  fi
+  fail "the panel is running, but not reachable at https://$DOMAIN — stopped before setting up the game server node"
+}
+
 # print_quick_summary shows where to finish the setup.  The code is printed
 # on its own, never as part of the URL, so it stays out of browser history,
 # proxy logs and referrers.
 print_quick_summary() {
-  if [ "$HTTPS_READY" -eq 0 ] && wait_for_https "https://$DOMAIN" 12; then
-    HTTPS_READY=1
-  fi
-
   # Colors are escape strings, so they go through printf %b, not a heredoc.
   echo
   printf '%b\n' "${BOLD}${GREEN}TalePanel is installed.${NC}"
@@ -679,10 +743,10 @@ print_quick_summary() {
   echo "    3. Create your account, then your first Hytale server."
   echo
   echo "  The code works only until the first account is created.  Do not share it."
-  if [ "$HTTPS_READY" -eq 0 ]; then
+  if [ "$SELF_SIGNED" -eq 1 ]; then
     echo
-    printf '  %bNote:%b the HTTPS certificate may take another minute.  If the page\n' "$YELLOW" "$NC"
-    echo "  does not load yet, wait a moment and reload it."
+    printf '  %bNote:%b your browser will warn about the certificate, because the panel\n' "$YELLOW" "$NC"
+    echo "  made it itself.  That is expected for this address; continue anyway."
   fi
   echo
   echo "  Players connect to: $DOMAIN (port 5520 and up)"
