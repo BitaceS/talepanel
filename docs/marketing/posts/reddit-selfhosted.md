@@ -2,60 +2,68 @@
 
 ## Hinweise (Deutsch)
 
-- **Wann:** Erstes Wochenende nach v0.13 (Launch-Plan KW 49), Samstag oder Sonntag, ca. 14–16 Uhr deutscher Zeit (= Vormittag US-Ostküste). Zweiter Post erst wieder zu v1.0, mit neuem Text.
-- **Regeln prüfen (Sidebar + angepinnte Posts), Stand der Recherche unverifiziert:** Laut einer Sekundärquelle (Okt. 2026) gehören Projekte jünger als 3 Monate in den wöchentlichen „New Project Megathread“; ältere, dokumentierte Projekte dürfen eigene Posts. TalePanel ist seit 17.04.2026 öffentlich → eigener Post sollte erlaubt sein. Falls die Sidebar etwas anderes sagt (z. B. Pflicht-Flair, feste Wochentage für Eigenwerbung, Offenlegungspflichten), gilt die Sidebar.
-- **Flair:** das Flair für eigene Projekte / Release wählen, das die Sidebar vorgibt.
-- **Bilder:** 2–3 Screenshots (Dashboard, Konsole, Backup-Ziele) als Galerie oder im Text verlinkt. Kein reines Bild-Post ohne Text.
-- **Ton:** Kein Marketing. r/selfhosted mag: Lizenz klar, keine Telemetrie/kein Account-Zwang, ehrliche Grenzen, Docker, Backups.
-- **Telemetrie:** Im Code gibt es keine Telemetrie an den Entwickler – vor dem Post noch einmal bestätigen, dann darf der Satz unten stehen bleiben.
-- In den ersten 2–3 Stunden auf jeden Kommentar antworten. Kritik („why AGPL“, „why not Pterodactyl“, „curl | bash“) sachlich beantworten; Antworten dazu stehen unten.
-- Platzhalter `<…>` vor dem Posten ersetzen. Features unter „Coming in the next release“ nur stehen lassen, wenn sie tatsächlich noch nicht veröffentlicht sind; sonst nach oben verschieben.
+- **Stand:** v0.20.0 (2027-01-02). Erst posten, wenn Release und Website live sind.
+- **Wann:** Samstag oder Sonntag, ca. 14–16 Uhr deutscher Zeit. Der nächste Post erst wieder zu v1.0, mit neuem Text.
+- **Regeln zuerst lesen** (Sidebar, angepinnte Posts): Sammelthread für neue Projekte, feste Wochentage, Pflicht-Flair, Angaben zu KI-Nutzung. Was dort steht, gilt vor diesem Dokument.
+- **Ehrlich als Entwickler auftreten.** Der Text sagt das im ersten Satz; nicht streichen.
+- **Bilder:** `docs/images/classic-dashboard.png`, `server-console.png`, `create-from-template.png`.
+- **In den ersten 2–3 Stunden auf Kommentare antworten.** Vorlagen stehen unten.
+- `<…>` vor dem Posten durch einen eigenen Satz ersetzen. Nicht um Upvotes oder Sterne bitten.
 
 ---
 
 ## Title
 
 ```
-TalePanel – a self-hosted, open-source panel for Hytale servers (Go API, Rust node agent, multi-node, AGPL-3.0)
+I built TalePanel, a free, open-source panel for self-hosting Hytale servers (AGPL-3.0, now works behind a home router)
 ```
 
 ## Body
 
 ```markdown
-I've been building TalePanel since April: a web panel for running Hytale servers on your own hardware. It's free, AGPL-3.0, and there is no paid edition. v0.13 just came out, so here's where it stands.
+Hi, I'm the developer of TalePanel. It's a web panel for running Hytale servers on your own hardware. It's free, AGPL-3.0, and there is no paid edition.
 
-**What it does today**
+<One sentence in your own words: why you started it.>
 
-- Create/start/stop/restart Hytale servers, live console and logs, file manager, worlds, players (kick/ban/whitelist/op).
-- Mods: upload your own or install from CurseForge (needs your own CurseForge API key).
-- Backups: scheduled zip snapshots, encrypted on the node with ChaCha20-Poly1305 before they're written, optional off-site upload via rclone (S3/R2/B2, OneDrive, Google Drive, Dropbox, SFTP, WebDAV/Nextcloud). The key lives in the panel, not on the node.
-- Multi-node: the panel is the control plane, game servers run on one or more nodes. You add a node with a one-time enrollment token (15 min, single use). Panel and nodes talk over mutual TLS with certificates the panel issues itself, no setup.
-- Accounts: no seed account, no default password, TOTP 2FA, roles plus per-server membership, audit log, rate limiting.
-- Hytale-specific bits: Release/Pre-release builds, launch flags, a Hytale account link so servers start authenticated, and a small network mod for a hub with `/play <gamemode>` handoff.
+Version 0.20 is out, and the part that fits here best came from a user's email: they wanted a server for their family, but their OPNsense router already used port 443 and the installer couldn't cope. There is now a home network mode. It uses the machine's LAN address, needs no domain, and the panel needs no open ports.
+
+**What it does**
+
+- Create, start, stop and update Hytale servers, with a live console, worlds, players and a file manager
+- Mods from CurseForge or Modtale, or your own files
+- SFTP per server (new), with SSH keys or a generated password
+- Scheduled, encrypted backups, optionally to S3, B2, OneDrive, Google Drive, SFTP or Nextcloud
+- Access per server for friends, 2FA, OIDC single sign-on, audit log
+- Several machines from one panel, connected over mutual TLS
 
 **Install**
 
-One Linux box (Ubuntu 22.04+, Debian 12, Rocky/Alma 9), 2 vCPU / 6 GB RAM:
+One Linux machine (Ubuntu 22.04/24.04, Debian 12, Rocky/Alma 9) with 2 CPU cores and 6 GB RAM.
+
+At home, behind a router:
+
+    sudo bash <(curl -fsSL https://raw.githubusercontent.com/BitaceS/talepanel/main/scripts/install.sh) --quick --lan
+
+On a VPS, with a Let's Encrypt certificate and no domain needed:
 
     sudo bash <(curl -fsSL https://raw.githubusercontent.com/BitaceS/talepanel/main/scripts/install.sh) --quick
 
-It installs Docker if needed, generates all secrets, and gets a real Let's Encrypt cert. Without a domain it uses an sslip.io hostname built from your IP, so you get HTTPS without a self-signed warning. At the end it prints a setup link and a one-time code; you create the admin account in the browser. If you'd rather read the script first (fair), it's `scripts/install.sh` in the repo, and the compose files are in `deploy/`.
+The script is in the repo if you'd rather read it first, and there is a Docker demo with simulated servers in `examples/demo`.
 
-**What's not there yet (honestly)**
+**What you should know before trying it**
 
-- Console/logs poll the API every ~1 s instead of streaming. WebSocket/SSE is the next big item.
-- No per-server process isolation: all servers on one node run as the same user. Run one node per trust boundary for now. It's listed in SECURITY.md.
-- No SFTP, no API keys, English UI only.
-- Test coverage is growing but it's a beta.
+- It's a young project, below 1.0, with a small user base.
+- Each server runs under its own Linux user in a sandbox, but not in its own container. I wouldn't host strangers' plugins next to each other on one node.
+- There is no disk quota for uploads yet.
+- In home network mode the browser shows a certificate warning, because the panel signs its own certificate.
+- It only does Hytale. If you already run Pterodactyl or Pelican for other games, a Hytale egg there may suit you better.
 
-**Coming in the next release:** <only list what is merged but unreleased, e.g. scheduled restarts/commands/broadcasts, 2FA recovery codes, server templates>
+**Stack:** Go API, Rust node agent, Nuxt web UI, Postgres, Redis, Caddy.
 
-**Stack:** Go (Gin, pgx) API, Rust (tokio/axum/rustls) node daemon, Nuxt web panel, Postgres, Redis, Caddy. No telemetry, no account with me.
+Home network guide: https://talepanel.com/docs/start/home-network/
+Code: https://github.com/BitaceS/talepanel
 
-Repo: https://github.com/BitaceS/talepanel
-Docs: https://talepanel.com/docs/
-
-I'd like to hear from people who run game servers at home or on a VPS: what's missing for you to switch, and what breaks first.
+If you run game servers at home: what would stop you from using this, and what is missing?
 ```
 
 ---
@@ -63,16 +71,22 @@ I'd like to hear from people who run game servers at home or on a VPS: what's mi
 ## Antworten auf erwartbare Kommentare (Englisch, zum Anpassen)
 
 **„curl | bash, really?“**
-> Fair point. The script is in the repo (`scripts/install.sh`), you can download and read it first; `--check` runs only the pre-flight checks (OS, Docker, ports, network) and touches nothing. It validates every input and doesn't put the admin password on the command line. If you prefer, the compose files in `deploy/panel` and `deploy/daemon` work on their own; INSTALL.md describes the manual route.
+> Fair point. The script is in the repo (`scripts/install.sh`), so you can download and read it first. Running it with `--check` only tests OS, Docker, ports and network, and changes nothing.
 
 **„Why not just use Pterodactyl/Pelican with the Hytale egg?“**
-> That works, and if you already run Pterodactyl for other games it's probably the right call. TalePanel only does Hytale, so worlds, mods, players and the Hytale account link are first-class in the UI, and the daemon knows Hytale's launch flags and exit codes. It's also one installer instead of panel + Wings setup. There's a comparison page with sources: <link to comparison>.
+> That works, and if you already run one of them for other games it's probably the right call. They also give each server its own container, which TalePanel doesn't. TalePanel only does Hytale, so worlds, mods, players, server updates and the Hytale account link are built into the UI. Comparison: https://talepanel.com/docs/reference/pterodactyl-vs-talepanel/
 
 **„Why AGPL?“**
-> So that a hosted, modified version stays open. It doesn't restrict use: hobbyists, communities and commercial hosters can all run it for free, there's no paid tier.
+> So that a hosted, modified version stays open. Anyone can run it for free, including commercial hosters.
 
 **„Does it phone home?“**
-> No. The panel talks to your nodes, to Hytale's own services (server downloads, version check, auth) and, if you configure them, CurseForge, your SMTP server and your backup storage. Nothing goes to me. The Hytale server itself has crash reporting (Sentry); the panel offers the `--disable-sentry` launch flag per server if you want that off.
+> There is no telemetry and nothing is sent to me. The panel asks GitHub whether a newer release exists, and it talks to Hytale's own services, plus Modtale, CurseForge, Discord, your mail server or your backup storage if you use them. The installer asks api.ipify.org for your public IP. The Hytale server has its own crash reporting; you can turn that off per server with the `--disable-sentry` launch flag in the panel.
 
-**„Is it secure enough to give friends console access?“**
-> Console commands are role-gated (users can run `help`/`world save`, moderators kick/ban/whitelist etc., everything else needs admin), input with control characters is rejected, and file operations are confined to the server directory. The big gap is process isolation between servers on the same node – see SECURITY.md.
+**„Is it secure enough to give friends access?“**
+> You give access per server and per role, and 2FA can be required for admins. Servers on one node are separated by Linux user, system call filter and network rules, but they share a kernel. The open gaps are listed here: https://talepanel.com/docs/reference/security/
+
+**„Was this written with AI?“**
+> <Answer truthfully in your own words. The pull requests on GitHub show that Claude Code was used, so say so and explain how you review and test the changes.>
+
+**„Has this been tested with real Hytale servers?“**
+> <Answer with what you have really run yourself. The newest features, such as SFTP and the sandbox, were tested mainly with simulated servers.>

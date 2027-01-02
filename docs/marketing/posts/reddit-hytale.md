@@ -2,13 +2,19 @@
 
 ## Hinweise (Deutsch)
 
-- **Wann:** Launch-Plan KW 2 (Anfang Januar 2027) oder 2–5 Tage nach einem großen Hytale-Update, wenn Server-Owner ihre Server aktualisieren. Nicht am Update-Tag selbst.
-- **Erst Regeln klären:** Die Regeln von r/Hytale konnten in der Recherche nicht abgerufen werden. Vor dem Post Sidebar + Wiki lesen; wenn Tool-/Eigenwerbung nicht eindeutig erlaubt ist, **per Modmail fragen** („Is a post about a free, open-source server panel I made OK, and with which flair?“). Ohne Erlaubnis nicht posten.
+- **Stand:** v0.20.0 (2027-01-02). Erst posten, wenn Release und Website live sind, und nicht am selben Tag wie r/selfhosted.
+- **Erst fragen:** Wenn die Regeln Werbung für eigene Tools nicht klar erlauben, vorher die Moderatoren anschreiben (Text unten). Ohne Erlaubnis nicht posten.
 - **r/HytaleServers ist für Spielserver-Werbung** – dort TalePanel nicht posten.
-- **Hytale-Community-Guidelines:** nichts andeuten, was nach „offiziell“ aussieht (kein Hytale-Logo im Bild, nicht „official panel“). Quelle: https://hytale.com/community-guidelines
-- **Ton:** Spieler und Server-Owner, weniger Technik als in r/selfhosted. Ein GIF/kurzes Video ist hier wichtiger als Text (Server anlegen → im Spiel verbinden).
-- **Variante A** ist der Standard-Post, **Variante B** der „hilfreiche Update-Post“ nach einem Hytale-Update.
+- **Nichts andeuten, was offiziell aussieht** (kein Hytale-Logo, nicht „official panel“). Quelle: https://hytale.com/community-guidelines
+- **Ein Video von 30–60 Sekunden ist hier wichtiger als der Text:** Server anlegen → starten → im Spiel verbinden.
+- **Variante A** = Vorstellung, **Variante B** = Hilfe nach einem Hytale-Update, **Variante C** = kurz für fremde Discords (nur Showcase-Kanäle).
 - Platzhalter `<…>` ersetzen.
+
+## Nachricht an die Moderatoren
+
+```
+Hi! I'm the developer of TalePanel, a free, open-source (AGPL-3.0) panel for hosting your own Hytale server. There is no paid version. Would a post introducing it be okay here, and if so, with which flair?
+```
 
 ---
 
@@ -17,39 +23,39 @@
 ### Title
 
 ```
-I made a free, open-source panel for hosting your own Hytale server (one command install, works without a domain)
+I made a free, open-source panel for hosting your own Hytale server, at home or on a VPS
 ```
 
 ### Body
 
 ```markdown
-Hi all – <one sentence in your own words on why you built it>. So I built a web panel for it. It's called TalePanel, it's free and open source (AGPL-3.0), and you host it yourself. No paid version.
+Hi all! I'm the developer of TalePanel. It lets you run your own Hytale server from the browser instead of the command line. It's free and open source, and there is no paid version.
 
-[GIF: create a server in the panel → join it in Hytale]
+[VIDEO: create a server in the panel → join it in Hytale]
 
-**What you can do in the browser**
+**What you can do with it**
 
-- Create servers (Release or Pre-release build), start/stop/restart, live console
-- Install mods from CurseForge or upload your own, turn them on and off per server
-- Manage worlds and players (kick, ban, whitelist, op)
-- Scheduled backups, optionally uploaded to OneDrive, Google Drive, Dropbox, S3 or similar – encrypted before they leave your server
-- Give friends access to one server only, as moderator or admin; 2FA for accounts
-- Link your Hytale account once so servers start authenticated, without typing `/auth login device` after restarts
-- Hub network: a small plugin adds `/play <gamemode>` so players can move from a hub to your minigame servers
+- Create a server from a template, start and stop it, and use the live console
+- Install mods from CurseForge or Modtale, or upload your own
+- Switch worlds, and kick, ban, whitelist or op players
+- Update the server when a new Hytale build is out, with a player warning and a backup first
+- Upload big worlds with FileZilla or WinSCP (new in v0.20)
+- Give friends access to just one server
+- Let people check in Discord whether the server is up
 
-**What you need**
+**Hosting at home?** New in v0.20: a setup for machines behind a normal home router. Family in the same house can join right away. For friends outside, you forward one port. Guide: https://talepanel.com/docs/start/home-network/
 
-A Linux VPS or home server (Ubuntu 22.04+, Debian 12 or Rocky 9) with 2 CPU cores and 6 GB RAM, and ports 80/443 TCP plus 5520 UDP/TCP open. Then:
+**What you need:** a Linux machine or VPS (Ubuntu, Debian, Rocky or Alma) with 2 CPU cores and 6 GB RAM. One command installs it, and you finish the setup in your browser.
 
-    sudo bash <(curl -fsSL https://raw.githubusercontent.com/BitaceS/talepanel/main/scripts/install.sh) --quick
+**Good to know:** it's a young project, still below version 1.0. It doesn't run on Windows. If you want one server and nobody else needs access, running the Hytale server directly is simpler.
 
-After a few minutes it prints a link and a setup code. Open the link, create your account and your first server. You don't need a domain – it sets up proper HTTPS on an sslip.io address automatically.
+Website: https://talepanel.com
+Code: https://github.com/BitaceS/talepanel
+Help: https://discord.gg/6N8WNrW5WJ
 
-**Honest limits:** it's a beta. The console polls every second instead of streaming, and there's no SFTP. If you only want one server and never plan to give anyone else access, a plain systemd service is simpler – TalePanel helps once you have friends, mods, backups or more than one server.
+How do you run your server right now, and what annoys you most about it?
 
-Website/docs: https://talepanel.com · Code: https://github.com/BitaceS/talepanel · Help: https://discord.gg/6N8WNrW5WJ
-
-What do you use right now to run your server, and what annoys you most about it?
+TalePanel is a community project and is not affiliated with Hypixel Studios.
 ```
 
 ---
@@ -78,9 +84,22 @@ Update <N> is out. A few things matter if you host a server:
 3. Update the server files to the new build, start it, watch the console for plugin errors.
 4. Join and test before you announce it.
 
-If you use TalePanel (free, open-source panel I'm building): back up from the Backups tab, disable mods per server in the Mods tab, and pick the new build for the server. <Only if shipped: automatic update per server.>
+If you use TalePanel (free, open-source panel I'm building): back up from the Backups tab, disable mods per server in the Mods tab, and pick the new build for the server. Or schedule the update: players get a warning, a backup is made first, and the server comes back by itself.
 
 Sources: <official patch notes link>
 ```
 
 **Hinweis:** Variante B nur mit echten, verlinkten Patchnotes schreiben. Der TalePanel-Absatz bleibt kurz – der Post muss auch ohne ihn nützlich sein.
+
+---
+
+## Variante C – Kurz, für Hytale-Discords
+
+```markdown
+**TalePanel v0.20** – a free, open-source panel I'm building for hosting your own Hytale server.
+• Live console, mods (CurseForge, Modtale), worlds, players, backups, server updates
+• New: home network setup behind a normal router, and SFTP for big worlds
+• Linux, one-command install, no paid version
+Still below 1.0, feedback is welcome.
+<https://talepanel.com> · <https://github.com/BitaceS/talepanel>
+```
