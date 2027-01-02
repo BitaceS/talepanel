@@ -93,3 +93,8 @@ PRODUCT.md
 strix-claude-code/
 .impeccable/
 .demo/
+
+# Internal notes: kept outside this public repository
+docs/marketing/
+docs/*GROWTH*
+docs/internal/
