@@ -501,7 +501,6 @@ Coverage is growing but incomplete: Go unit and Postgres integration tests in `s
 | Per-server process isolation, step 1: own Linux user per server | Shipped (v0.13) |
 | Per-server process isolation, step 2: seccomp filter, network guard, memory and task limits | Shipped (v0.16) |
 | Config editor with forms (`config.json`, permissions, whitelist, bans) and Raw JSON view | Shipped (v0.17) |
-| Per-server process isolation, step 3: container per server | Later |
 | Auto-update per server with Release / Pre-release channel | Shipped (v0.13) |
 | API keys with scopes and server limits | Shipped (v0.13) |
 | German UI (language switch in the user menu) | Shipped (v0.18) |
@@ -510,8 +509,11 @@ Coverage is growing but incomplete: Go unit and Postgres integration tests in `s
 | Discord bot: status for players, start/stop/restart for linked accounts | Shipped (v0.19) |
 | SFTP per server (SSH keys or SFTP password, checked by the panel) | Shipped (v0.20) |
 | Meaningful test coverage (Go + Rust + web) | Ongoing |
+| Tests with real Hytale servers, disk quota per server, backup of the panel itself | Now |
+| Mod update notices, modpacks in templates, copy and import servers | Next |
+| Per-server process isolation, step 3: container per server | Later |
 
-The full roadmap with priorities (Now / Next / Later) is in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+The full roadmap with priorities (Now / Next / Later) is in [`docs/ROADMAP.md`](docs/ROADMAP.md). Step-by-step setups, from one server for friends to a small hosting provider, are in [`docs/USE-CASES.md`](docs/USE-CASES.md).
 
 ---
 

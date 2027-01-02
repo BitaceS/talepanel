@@ -2,7 +2,7 @@
 
 TalePanel is a free, open-source (AGPL-3.0), self-hosted panel for Hytale servers. These are six concrete setups, from a single server for friends to a small hosting business. Each one lists what that group needs, how to set it up with the real commands, and which parts of the panel matter most.
 
-Everything described here ships in the current release (v0.13).
+Everything described here ships in the current release (v0.20).
 
 ---
 
@@ -27,11 +27,12 @@ Everything described here ships in the current release (v0.13).
 3. Open the printed link (`https://<ip-with-dashes>.sslip.io/setup`), enter the one-time setup code, create your admin account and your first Hytale server (Release build).
 4. In **Admin → Integrations → Hytale Account**, link your Hytale account once (device login). Enable it for the server under **Settings → Launch Settings** so it starts authenticated after every restart.
 5. Friends connect to `<server-ip>:5520`.
+
+   Running it on a machine at home? Use `--quick --lan` in step 2 and follow the [home network guide](https://talepanel.com/docs/start/home-network/) instead of opening 80 and 443.
+
 6. Invite a trusted friend to that server as **moderator**: they can start/stop, use the console for everyday commands (kick, ban, whitelist, say, …) and manage players, but not delete the server or touch other servers.
 7. **Backups → Schedules:** a nightly backup. Add a destination (e.g. your own Google Drive or OneDrive) under **Backups → Destinations** so a dead disk doesn't take the world with it. Export the backup key under **Admin → Integrations → Backup encryption** and keep it somewhere safe.
 8. Turn on 2FA for your own account (**Settings → Security**).
-
-**Features to show:** quick setup, setup wizard, live console, whitelist, per-server roles, scheduled + off-site backups, Hytale account link, a scheduled nightly restart with an in-game warning.
 
 ---
 
@@ -69,8 +70,6 @@ Everything described here ships in the current release (v0.13).
 6. **Alerts:** server crash, node offline, node CPU/RAM/disk thresholds, delivered to a Discord channel, a webhook or email.
 7. **Audit log** shows every action with user and IP.
 
-**Features to show:** multi-node with enrollment tokens, network roles + `/play`, per-server invitations and roles, audit log, alerts to Discord, moving a server to another node.
-
 ---
 
 ## 3. A small hosting provider
@@ -90,13 +89,11 @@ Everything described here ships in the current release (v0.13).
 4. Customers with the admin role on their server can create, download and restore their own backups; backups are encrypted on the node before they're written, so a leaked storage credential exposes ciphertext only.
 5. Lock down the panel:
    - 2FA for every staff account.
-   - Once all nodes run v0.12+, enforce mutual TLS on each node: set `TALEDAEMON_REQUIRE_MTLS=1` and `TALEDAEMON_ALLOW_LEGACY_BEARER=0` in the node's `.env` and restart it.
+   - Panel and nodes talk over mutual TLS by default (v0.14+); leave `TALEDAEMON_REQUIRE_MTLS` on.
    - `ADMIN_IP_ALLOWLIST` restricts admin routes to your office/VPN addresses, and `tale-cli admin disable-2fa` handles customers who lost their authenticator.
 6. Updates: `sudo bash install.sh --mode upgrade` on the panel host and each node; database migrations run on their own.
 
-**Be honest with yourself about the limits.** Every server runs under its own unprivileged Linux user and API keys carry only the rights you give them, but there is still no container per server and no billing integration. If you sell slots to strangers who upload their own plugins, keep one node per trust boundary. See [SECURITY.md](../../SECURITY.md).
-
-**Features to show:** AGPL-3.0 with no paid tier, multi-node, per-server roles, encrypted backups with customer self-service restore, mTLS, audit log.
+**Be honest with yourself about the limits.** Every server runs under its own unprivileged Linux user and API keys carry only the rights you give them, but there is still no container per server and no billing integration. If you sell slots to strangers who upload their own plugins, keep one node per trust boundary. See [SECURITY.md](../SECURITY.md).
 
 ---
 
@@ -126,7 +123,6 @@ Everything described here ships in the current release (v0.13).
 5. Take a backup of a clean test world; restore it to reset after a test run. The **Worlds** tab lists, switches and deletes the worlds the server created.
 6. Console + logs side by side while testing.
 
-**Features to show:** Release/Pre-release builds, mod upload and toggle, CurseForge browser, launch flags, backup/restore as world reset, worlds tab.
 Server templates make a new test server start with the same RAM, flags and settings.
 
 ---
@@ -151,8 +147,6 @@ Server templates make a new test server start with the same RAM, flags and setti
 5. Set alert rules to a Discord webhook: **Server Crash** for the event server, and (as admin) **High RAM Usage** for the machine.
 6. After the event: download the final backup for the highlight video, then remove the server or the whole VPS (`install.sh --mode uninstall`).
 
-**Features to show:** quick setup, whitelist, moderator role, restore-as-reset, Discord alerts, uninstall, scheduled broadcasts ("Round 2 starts in 10 minutes") and scheduled restarts.
-
 ---
 
 ## 6. A school, library or club
@@ -173,9 +167,7 @@ Server templates make a new test server start with the same RAM, flags and setti
 4. 2FA required for supervisors (**Settings → Security**).
 5. The **audit log** shows each action with the account and IP.
 6. Nightly backups to the organisation's own storage (WebDAV/Nextcloud or SFTP are supported), encrypted before upload.
-7. Privacy: player names, sessions and IPs are stored in the panel's database on your server. Publish a privacy notice and delete data on request – see the operator responsibilities in [SECURITY.md](../../SECURITY.md).
-
-**Features to show:** self-hosted data, roles, whitelist, audit log, 2FA, WebDAV/Nextcloud backups.
+7. Privacy: player names, sessions and IPs are stored in the panel's database on your server. Publish a privacy notice and delete data on request – see the operator responsibilities in [SECURITY.md](../SECURITY.md).
 
 ---
 
@@ -189,4 +181,4 @@ Server templates make a new test server start with the same RAM, flags and setti
 | See logs | `docker compose logs -f api` (panel host), `docker compose logs -f daemon` (node) |
 | Get help | [Discord](https://discord.gg/6N8WNrW5WJ) · [Docs](https://talepanel.com/docs/) · [GitHub issues](https://github.com/BitaceS/talepanel/issues) |
 
-Full install reference: [INSTALL.md](../../INSTALL.md). How TalePanel compares to other panels: [COMPARISON.md](COMPARISON.md).
+Full install reference: [INSTALL.md](../INSTALL.md). How TalePanel compares to other panels: [Hytale panels compared](https://talepanel.com/docs/reference/hytale-panels-compared/).
