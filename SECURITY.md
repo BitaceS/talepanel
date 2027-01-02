@@ -1,6 +1,6 @@
 # Security Policy
 
-_Last reviewed: 2026-11-26, against v0.19.0._
+_Last reviewed: 2027-01-02, against v0.20.0._
 
 ## Reporting a vulnerability
 
